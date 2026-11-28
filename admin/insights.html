@@ -13,9 +13,10 @@
 #pv .urg{background:#fff3f3;border:1px solid #f2b8b8;border-radius:10px;padding:10px 12px;margin:12px 0}
 #pv ul,#pv ol{padding-left:20px;line-height:1.55}
 label.check{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+#list{display:grid;gap:24px;margin-top:18px}#list .card{margin:0;padding-bottom:18px}#list .card h3{margin-bottom:10px}#list .card p{margin:8px 0}
 </style></head>
 <body><section><div class="wrap"><p><a href="index.html">Admin home</a></p><h1>Virtual Conversations</h1><p id="msg" class="note" role="status"></p>
-<p class="todo">How publishing works: 1) Edit a draft and tick every review box once Dr. Sandesh has approved it. 2) Press Preview to see it exactly as visitors will. 3) Press Publish. Nothing is visible on the public website until it is published, and the database refuses to publish while any review box is unticked. Fictional educational conversations only; never real patient stories.</p>
+<p class="todo">How publishing works: 1) Press Review &amp; publish on a draft to see it exactly as visitors will. 2) Tick every review box once Dr. Sandesh has approved it (Edit), then press Review &amp; publish again and choose Publish now. Nothing is visible on the public website until it is published, and the database refuses to publish while any review box is unticked. Fictional educational conversations only; never real patient stories.</p>
 <p><button class="btn" id="new" type="button">New conversation</button></p><form id="f" hidden></form><div id="list" class="grid"></div></div></section>
 <div id="pv" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="../js/supabase-config.js"></script><script src="../js/ui.js"></script><script src="../js/admin-auth.js"></script>
@@ -48,7 +49,7 @@ o.dialogue=parseDlg(g('dialogue').value);o.relate_intro=g('relate_intro').value;
 FLAGS.forEach(function(d){o[d[0]]=g(d[0]).checked;});
 if(!o.title||!o.slug){msg.textContent='Title and slug are required.';return;}
 var r;if(cur){o.status=cur.status;r=await sb.from('patient_insights').update(o).eq('id',cur.id).eq('doctor_id',did);}else{o.status='draft';o.is_demo=false;r=await sb.from('patient_insights').insert(Object.assign({doctor_id:did},o));}
-msg.textContent=r.error?'Save failed: '+r.error.message:'Saved. Status unchanged; use Publish when ready.';if(!r.error){F.hidden=true;load();}};
+msg.textContent=r.error?'Save failed: '+r.error.message:'Saved. Press Review & publish when ready.';if(!r.error){F.hidden=true;load();}};
 document.getElementById('new').onclick=function(){form(null);};
 async function setStatus(x,status){var o={status:status},now=new Date().toISOString();
 if(status==='published'){if(!ready(x)){msg.textContent='Cannot publish yet: open Edit and tick every review box (and the urgent-care box if urgent text is filled).';window.scrollTo(0,0);return false;}if(!x.published_at)o.published_at=now;o.final_reviewed_at=now;o.is_demo=false;}
@@ -64,15 +65,15 @@ var ap=Array.isArray(x.action_points)?x.action_points:[];if(ap.length){b.appendC
 if(x.urgent)b.appendChild(el('div',{class:'urg'},[el('strong',{text:'When to seek urgent care: '}),x.urgent]));
 b.appendChild(el('p',{class:'note',text:'This is a fictional, educational conversation. It is not a real patient story or testimonial, and does not replace an individual medical consultation.'}));
 var acts=el('div',{class:'acts'});var cl=el('button',{class:'btn alt',type:'button',text:'Close preview'});cl.onclick=closePv;
-if(x.status!=='published'){var pb=el('button',{class:'btn',type:'button',text:ready(x)?'Publish now':'Publish (review boxes incomplete)'});pb.onclick=async function(){if(!ready(x)){closePv();msg.textContent='Open Edit and tick every review box first.';return;}if(!confirm('Publish this conversation on the live website?'))return;if(await setStatus(x,'published'))closePv();};acts.appendChild(pb);}
+if(x.status!=='published'){var pb=el('button',{class:'btn',type:'button',text:ready(x)?'Publish now':'Next: tick the review boxes'});pb.onclick=async function(){if(!ready(x)){closePv();form(x);window.scrollTo(0,0);msg.textContent='Tick every review box once Dr. Sandesh has approved, press Save, then press Review & publish again.';return;}if(!confirm('Publish this conversation on the live website?'))return;if(await setStatus(x,'published'))closePv();};acts.appendChild(pb);}
 acts.appendChild(cl);b.appendChild(acts);PV.appendChild(b);PV.hidden=false;PV.scrollTop=0;document.body.style.overflow='hidden';}
 async function load(){var r=await sb.from('patient_insights').select('*').eq('doctor_id',did).order('created_at',{ascending:false});if(r.error){msg.textContent='Could not load.';return;}L.textContent='';
 if(!r.data.length)L.appendChild(el('p',{class:'note',text:'No conversations yet.'}));
 r.data.forEach(function(x){var st=el('span',{class:'badge '+(x.status==='published'?'pub':'dr'),text:x.status==='published'?'LIVE':(x.status==='archived'?'ARCHIVED':'DRAFT')});var chips=[st];if(x.is_demo)chips.push(el('span',{class:'badge',text:'sample'}));chips.push(el('span',{class:'badge',text:ready(x)?'review complete':'review pending'}));
-var pv=el('button',{class:'btn alt',type:'button',text:'Preview'});pv.onclick=function(){preview(x);};
-var ed=el('button',{class:'btn alt',type:'button',text:'Edit / review'});ed.onclick=function(){form(x);window.scrollTo(0,0);};
+var live=x.status==='published';var pv=el('button',{class:live?'btn alt':'btn',type:'button',text:live?'View':'Review & publish'});pv.onclick=function(){preview(x);};
+var ed=el('button',{class:'btn alt',type:'button',text:'Edit'});ed.onclick=function(){form(x);window.scrollTo(0,0);};
 var acts=el('div',{class:'acts'},[pv,ed]);
-if(x.status==='published'){var un=el('button',{class:'btn alt',type:'button',text:'Unpublish'});un.onclick=function(){setStatus(x,'draft');};acts.appendChild(un);}else{var pu=el('button',{class:'btn',type:'button',text:'Publish'});pu.onclick=async function(){if(!ready(x)){msg.textContent='Cannot publish yet: open Edit / review and tick every review box.';window.scrollTo(0,0);return;}if(confirm('Publish this conversation on the live website?'))setStatus(x,'published');};acts.appendChild(pu);}
+if(live){var un=el('button',{class:'btn alt',type:'button',text:'Unpublish'});un.onclick=function(){setStatus(x,'draft');};acts.appendChild(un);}
 var d=el('button',{class:'btn alt',type:'button',text:'Delete'});d.onclick=async function(){if(!confirm('Delete permanently?'))return;var z=await sb.from('patient_insights').delete().eq('id',x.id).eq('doctor_id',did);msg.textContent=z.error?'Delete failed.':'Deleted.';load();};acts.appendChild(d);
 L.appendChild(el('div',{class:'card'},[el('h3',{text:x.title||'(untitled)'}),el('p',{},chips),el('p',{class:'note',text:x.topic||''}),acts]));});}
 load();})();
