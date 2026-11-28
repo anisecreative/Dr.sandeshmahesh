@@ -1,9 +1,38 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Analytics | Dr. Sandesh Mahesh</title><link rel="stylesheet" href="../css/main.css"></head>
-<body><section><div class="wrap"><h1>Analytics</h1><p class="note">Anonymous Reels UTM traffic, check-in completions, and consultation clicks for Dr. Sandesh Mahesh.</p><p id="msg" class="note"></p><div id="out"></div></div></section>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Analytics | Dr. Sandesh Mahesh</title><link rel="stylesheet" href="../css/main.css">
+<style>
+.kp{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}@media(min-width:760px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kp div{background:#fff;border:1px solid #eadfe3;border-radius:16px;padding:14px}.kp b{display:block;font-size:1.7rem;line-height:1.1}.kp span{display:block;font-size:.78rem;opacity:.75;margin-top:4px}.kp small{display:block;font-size:.7rem;opacity:.6;margin-top:2px}
+.bx{background:#fff;border:1px solid #eadfe3;border-radius:16px;padding:14px;margin:14px 0}.bx h3{margin:0 0 10px;font-size:.95rem}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px}.bars i{flex:1;background:#8C3B52;border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.axis{display:flex;justify-content:space-between;font-size:.7rem;opacity:.6;margin-top:4px}
+.tb{width:100%;border-collapse:collapse;font-size:.88rem}.tb td{padding:7px 0;border-bottom:1px solid #f0e8eb}.tb td:last-child{text-align:right;font-weight:800}
+.rg{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.rg button{padding:8px 14px;border-radius:999px;border:1.5px solid #e2d5da;background:#fff;font:700 .8rem 'Plus Jakarta Sans',sans-serif;cursor:pointer}.rg button.on{background:#24131D;color:#fff;border-color:#24131D}
+</style></head>
+<body><section><div class="wrap"><p><a href="index.html">Admin home</a></p><h1>Analytics</h1><p class="note">Anonymous visits and actions for Dr. Sandesh Mahesh's website. No names, phone numbers or health answers are stored here.</p><div class="rg" id="rg"></div><p id="msg" class="note" role="status"></p><div id="out"></div></div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="../js/supabase-config.js"></script><script src="../js/ui.js"></script><script src="../js/admin-auth.js"></script>
-<script>(async function(){var sb=await adminReady;if(!sb)return;var msg=document.getElementById('msg'),out=document.getElementById('out');
-var r=await sb.from('analytics_events').select('event_type,utm_campaign,utm_source,path,created_at').eq('doctor_id',SUPABASE_CONFIG.doctorId).order('created_at',{ascending:false}).limit(2000);
-if(r.error){msg.textContent='Could not load analytics.';return;}
-var m={};r.data.forEach(function(x){m[x.event_type]=(m[x.event_type]||0)+1;});
-out.appendChild(el('pre',{text:JSON.stringify(m,null,2)}));})();</script></body></html>
+<script>(async function(){var sb=await adminReady;if(!sb)return;var did=SUPABASE_CONFIG.doctorId,msg=document.getElementById('msg'),out=document.getElementById('out'),rg=document.getElementById('rg'),range=30,ev=[],leads=[];
+var RANGES=[[7,'Last 7 days'],[30,'Last 30 days'],[0,'All time']];
+function n(x){return x.toLocaleString('en-IN');}
+function pct(a,b){return b?Math.round(a*100/b)+'%':'-';}
+function day(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function table(title,rows){var b=el('div',{class:'bx'},[el('h3',{text:title})]);if(!rows.length){b.appendChild(el('p',{class:'note',text:'Nothing yet.'}));return b;}var t=el('table',{class:'tb'});rows.forEach(function(r){t.appendChild(el('tr',{},[el('td',{text:r[0]}),el('td',{text:n(r[1])})]));});b.appendChild(t);return b;}
+function top(map,k){return Object.keys(map).map(function(x){return [x,map[x]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,k||6);}
+function draw(){rg.textContent='';RANGES.forEach(function(r){var b=el('button',{type:'button',text:r[1]});if(r[0]===range)b.className='on';b.onclick=function(){range=r[0];draw();};rg.appendChild(b);});
+var since=range?Date.now()-range*864e5:0;var E=ev.filter(function(x){return new Date(x.created_at).getTime()>=since;});var Ls=leads.filter(function(x){return new Date(x.created_at).getTime()>=since;});
+var c={};E.forEach(function(x){c[x.event_type]=(c[x.event_type]||0)+1;});var g=function(k){return c[k]||0;};
+out.textContent='';
+var vid=Ls.filter(function(x){return x.source!=='checkin'&&x.preferred_time&&!/^topic:/i.test(x.preferred_time);}).length;
+var K=[[g('page_view'),'Page views',''],[g('checkin_start'),'Health guides started',''],[g('checkin_complete'),'Health guides completed',pct(g('checkin_complete'),g('checkin_start'))+' of started'],[g('checkin_lead'),'Shared contact in guide',pct(g('checkin_lead'),g('checkin_start'))+' of started'],[g('booking_click'),'Booking confirmations',''],[g('whatsapp_click'),'WhatsApp clicks',''],[Ls.length,'Leads saved','all types'],[vid,'Video consultation requests','saved with date and time']];
+var kp=el('div',{class:'kp'});K.forEach(function(k){kp.appendChild(el('div',{},[el('b',{text:n(k[0])}),el('span',{text:k[1]}),el('small',{text:k[2]})]));});out.appendChild(kp);
+var days=range&&range<=30?range:30,map={};E.forEach(function(x){if(x.event_type==='page_view'){var k=day(new Date(x.created_at));map[k]=(map[k]||0)+1;}});
+var ds=[],mx=1;for(var i=days-1;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=day(d);ds.push([k,map[k]||0]);mx=Math.max(mx,map[k]||0);}
+var bars=el('div',{class:'bars'});ds.forEach(function(d){var b=el('i',{title:d[0]+': '+d[1]+' views'});b.style.height=Math.max(2,Math.round(d[1]*100/mx))+'%';bars.appendChild(b);});
+out.appendChild(el('div',{class:'bx'},[el('h3',{text:'Page views per day (last '+days+' days)'}),bars,el('div',{class:'axis'},[el('span',{text:ds[0][0]}),el('span',{text:ds[ds.length-1][0]})])]));
+var src={},pg={};E.forEach(function(x){if(x.event_type!=='page_view')return;var s=x.utm_source||'Direct / no source';src[s]=(src[s]||0)+1;var p=x.path||'/';pg[p]=(pg[p]||0)+1;});
+out.appendChild(table('Where visitors come from',top(src)));out.appendChild(table('Most visited pages',top(pg)));
+msg.textContent=E.length?'':'No activity in this period yet.';}
+var r=await sb.from('analytics_events').select('event_type,utm_source,path,created_at').eq('doctor_id',did).order('created_at',{ascending:false}).limit(5000);
+if(r.error){msg.textContent='Could not load analytics: '+r.error.message;return;}ev=r.data;
+var l=await sb.from('callback_requests').select('source,preferred_time,created_at').eq('doctor_id',did).limit(5000);if(!l.error)leads=l.data;
+draw();})();</script></body></html>

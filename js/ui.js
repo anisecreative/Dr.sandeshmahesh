@@ -11,7 +11,17 @@ window.el = function (t, a, k) {
   return e;
 };
 window.paras = function (txt) {
-  return String(txt || "").split(/\n{2,}/).filter(function (p) { return p.trim(); }).map(function (p) { return el("p", { text: p.trim() }); });
+  /* Blank line = new block. A block whose lines all start with "- " becomes a bullet list; a lead-in line followed by "- " lines becomes paragraph + list. */
+  return String(txt || "").split(/\n{2,}/).filter(function (p) { return p.trim(); }).map(function (p) {
+    var lines = p.trim().split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var first = lines.findIndex(function (l) { return /^-\s+/.test(l); });
+    if (first < 0) return el("p", { text: lines.join(" ") });
+    var items = lines.slice(first).filter(function (l) { return /^-\s+/.test(l); }).map(function (l) { return el("li", { text: l.replace(/^-\s+/, "") }); });
+    var box = el("div", {});
+    if (first > 0) box.appendChild(el("p", { text: lines.slice(0, first).join(" ") }));
+    box.appendChild(el("ul", { style: "padding-left:20px;line-height:1.7;margin:8px 0 14px" }, items));
+    return box;
+  });
 };
 window.safeUrl = function (u) {
   try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; }

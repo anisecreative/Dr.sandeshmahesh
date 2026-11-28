@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Booking &amp; Availability | Dr. Sandesh Mahesh</title><link rel="stylesheet" href="../css/main.css">
+<style>
+.bx{background:#fff;border:1px solid #eadfe3;border-radius:16px;padding:16px;margin:14px 0}.bx h3{margin:0 0 10px;font-size:1rem}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.g2 label{margin:0}
+.days{display:flex;gap:8px;flex-wrap:wrap}.days label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #e2d5da;border-radius:999px;padding:8px 14px;font-weight:700;background:#fff;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chips span{display:inline-flex;gap:8px;align-items:center;background:#f4ecef;border-radius:999px;padding:6px 6px 6px 12px;font-weight:700;font-size:.85rem}.chips button{border:0;background:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:800}
+.sum{background:#24131D;color:#fff;border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.5}
+.sw{display:flex;gap:10px;align-items:flex-start}.sw input{margin-top:4px}
+</style></head>
+<body><section><div class="wrap"><p><a href="index.html">Admin home</a></p><h1>Booking &amp; Availability</h1><p class="note">Control when patients can request a video consultation. Changes apply to the website immediately. Requests arrive in Leads &amp; Enquiries and the clinic still confirms each slot on WhatsApp.</p><p id="msg" class="note" role="status"></p><form id="f"></form></div></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="../js/supabase-config.js"></script><script src="../js/ui.js"></script><script src="../js/admin-auth.js"></script>
+<script>(async function(){var sb=await adminReady;if(!sb)return;var did=SUPABASE_CONFIG.doctorId,msg=document.getElementById('msg'),F=document.getElementById('f');
+var DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var V={booking_paused:'0',booking_fee:'500',booking_days:'1,2,3,4,5,6',booking_start:'17:00',booking_end:'20:00',booking_slot_minutes:'15',booking_max_days:'60',booking_notice_hours:'2',booking_closed_dates:'',booking_message:''};
+var r=await sb.from('site_settings').select('key,value').eq('doctor_id',did).like('key','booking_%');if(r.error){msg.textContent='Could not load settings: '+r.error.message;return;}r.data.forEach(function(x){V[x.key]=x.value==null?'':x.value;});
+var closed=(V.booking_closed_dates||'').split(',').filter(function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x);});
+function inp(name,type,val,extra){var i=el('input',Object.assign({name:name,type:type},extra||{}));i.value=val;return i;}
+function box(title,kids){return el('div',{class:'bx'},[el('h3',{text:title})].concat(kids));}
+var acc=el('input',{type:'checkbox',name:'open'});acc.checked=V.booking_paused!=='1';
+var days=el('div',{class:'days'});var sel=V.booking_days.split(',').map(Number);DAYN.forEach(function(d,i){var c=el('input',{type:'checkbox',name:'day'+i});c.checked=sel.indexOf(i)>-1;days.appendChild(el('label',{},[c,d]));});
+var slotSel=el('select',{name:'slot'});[10,15,20,30,45,60].forEach(function(m){var o=el('option',{value:String(m),text:m+' minutes'});if(String(m)===V.booking_slot_minutes)o.selected=true;slotSel.appendChild(o);});
+var cl=el('div',{class:'chips'}),cd=inp('cd','date','');
+function drawClosed(){cl.textContent='';closed.sort().forEach(function(d){var b=el('button',{type:'button',text:'\u00d7','aria-label':'Remove '+d});b.onclick=function(){closed=closed.filter(function(x){return x!==d;});drawClosed();sum();};cl.appendChild(el('span',{},[new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),b]));});if(!closed.length)cl.appendChild(el('span',{text:'No closed dates'}));}
+var add=el('button',{type:'button',class:'btn alt',text:'Close this date'});add.onclick=function(){if(!cd.value)return;if(closed.indexOf(cd.value)<0)closed.push(cd.value);cd.value='';drawClosed();sum();};
+var msgI=el('textarea',{name:'message',rows:'2',maxlength:'160',placeholder:'Example: Dr. Sandesh is at a conference on 24 and 25 Dec. Slots resume on 26 Dec.'});msgI.value=V.booking_message;
+var sumEl=el('div',{class:'sum'});
+F.appendChild(box('Accepting bookings',[el('label',{class:'sw'},[acc,el('span',{text:'Bookings are open. Untick to pause all booking requests (the website will tell patients to message on WhatsApp).'})])]));
+F.appendChild(box('Days and hours',[el('p',{class:'note',text:'Days when video consultations are available'}),days,el('div',{class:'g2',style:'margin-top:12px'},[el('label',{text:'First slot starts'},[inp('start','time',V.booking_start,{step:'900'})]),el('label',{text:'Last slot ends'},[inp('end','time',V.booking_end,{step:'900'})]),el('label',{text:'Length of each slot'},[slotSel]),el('label',{text:'Fee (Rs)'},[inp('fee','number',V.booking_fee,{min:'0',max:'100000'})])])]));
+F.appendChild(box('Advance booking',[el('div',{class:'g2'},[el('label',{text:'Patients can book up to (days ahead)'},[inp('maxd','number',V.booking_max_days,{min:'1',max:'180'})]),el('label',{text:'Minimum notice (hours before the slot)'},[inp('notice','number',V.booking_notice_hours,{min:'0',max:'72'})])])]));
+F.appendChild(box('Leave and holidays',[el('p',{class:'note',text:'Dates with no video consultations'}),el('div',{class:'g2'},[cd,add]),cl]));
+F.appendChild(box('Message on the booking section',[el('label',{text:'Optional notice shown above the slots (160 characters)'},[msgI])]));
+F.appendChild(sumEl);F.appendChild(el('p',{},[el('button',{class:'btn',type:'submit',text:'Save booking settings'})]));
+function f12(t){var a=(t||'0:0').split(':'),h=+a[0],m=+a[1];return (h%12||12)+':'+('0'+m).slice(-2)+' '+(h>=12?'PM':'AM');}
+function read(){var g=function(n){return F.elements[n];};var ds=[];for(var i=0;i<7;i++)if(g('day'+i).checked)ds.push(i);return{open:g('open').checked,days:ds,start:g('start').value,end:g('end').value,slot:+g('slot').value,fee:g('fee').value,maxd:g('maxd').value,notice:g('notice').value,message:g('message').value.trim()};}
+function sum(){var s=read(),mins=function(t){var a=(t||'0:0').split(':');return +a[0]*60+ +a[1];},cnt=0;for(var t=mins(s.start);t+s.slot<=mins(s.end);t+=s.slot)cnt++;sumEl.textContent=s.open?('Patients will see: '+(s.days.map(function(d){return DAYN[d];}).join(', ')||'no days')+', '+f12(s.start)+' to '+f12(s.end)+', '+cnt+' slots of '+s.slot+' minutes per day, fee Rs '+s.fee+'. '+closed.length+' closed date(s).'):'Bookings are PAUSED. Patients will be asked to message on WhatsApp.';}
+F.addEventListener('input',sum);F.addEventListener('change',sum);drawClosed();sum();
+F.onsubmit=async function(e){e.preventDefault();var s=read(),mins=function(t){var a=(t||'0:0').split(':');return +a[0]*60+ +a[1];};
+if(!s.days.length&&s.open){msg.textContent='Choose at least one day, or untick "Bookings are open".';return;}
+if(mins(s.end)<=mins(s.start)+s.slot-1){msg.textContent='The last slot must end after the first slot starts.';return;}
+var today=new Date().toISOString().slice(0,10);closed=closed.filter(function(d){return d>=today;});
+var rows={booking_paused:s.open?'0':'1',booking_fee:String(Math.max(0,Math.round(+s.fee||0))),booking_days:s.days.join(','),booking_start:s.start,booking_end:s.end,booking_slot_minutes:String(s.slot),booking_max_days:String(Math.min(180,Math.max(1,Math.round(+s.maxd||60)))),booking_notice_hours:String(Math.min(72,Math.max(0,Math.round(+s.notice||0)))),booking_closed_dates:closed.join(','),booking_message:s.message};
+if(rows.booking_closed_dates.length>500){msg.textContent='Too many closed dates. Remove a few.';return;}
+var list=Object.keys(rows).map(function(k){return{doctor_id:did,key:k,value:rows[k]};});
+var u=await sb.from('site_settings').upsert(list,{onConflict:'doctor_id,key'});msg.textContent=u.error?'Save failed: '+u.error.message:'Saved. The website now uses these settings.';drawClosed();window.scrollTo(0,0);};
+})();</script></body></html>
