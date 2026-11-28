@@ -1,5 +1,5 @@
 /* OBGYN Interactive Modules:
-   1) 4-Step Video Consultation Booking System -> WhatsApp (7406886226)
+   1) 4-Step Video Consultation Booking System -> saved to Supabase, then WhatsApp (7406886226)
    2) Due Date Calculator
    3) YouTube Shorts Inline Player (@Namma_DrSandesh)
    4) Horizontal Patient Insights + EXACT Dr. Vikas Scroll-Locked Vertical-Swipe Conversation Engine
@@ -56,7 +56,7 @@
       } else if (bState.step === 4) {
         html = prog + '<p class="bk-lbl">Step 4 of 4 &middot; Review &amp; send on WhatsApp</p>' +
           '<div class="bk-review"><div><span>Doctor</span><strong>Dr. Sandesh Mahesh</strong></div><div><span>Date</span><strong>' + esc(fmtDate(bState.dateISO)) + '</strong></div><div><span>Time</span><strong>' + esc(fmtTime(bState.slot)) + ' (15 min)</strong></div><div><span>Fee</span><strong>&#8377;500 (paid after confirmation)</strong></div><div><span>Topic</span><strong>' + esc(bState.topic) + '</strong></div><div><span>Contact</span><strong>' + esc(bState.name) + ' &middot; ' + esc(bState.phone) + '</strong></div></div>' +
-          '<p class="note" style="margin:10px 0">No payment is taken here. Opens WhatsApp so the clinic confirms your slot.</p>' +
+          '<p class="note" style="margin:10px 0">No payment is taken here. By confirming, you agree the clinic may contact you on this number. Opens WhatsApp so the clinic confirms your slot.</p>' +
           '<div class="bk-acts"><button type="button" class="btn alt" id="bkBack4">&larr; Edit</button><button type="button" class="btn wa" id="bkSubmit">Confirm on WhatsApp &rarr;</button></div>';
       } else {
         html = '<div class="bk-done"><div class="bk-check">&#10003;</div><h3>Booking request ready</h3><p class="note">Slot: <strong>' + esc(fmtDate(bState.dateISO)) + ', ' + esc(fmtTime(bState.slot)) + '</strong></p><p><a class="btn wa" href="' + esc(bState.waUrl) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p style="margin-top:10px"><button type="button" class="btn alt" id="bkReset">Book another slot</button></p></div>';
@@ -89,10 +89,22 @@
         };
       } else if (bState.step === 4) {
         document.getElementById("bkBack4").onclick = function () { bState.step = 3; renderBook(); };
-        document.getElementById("bkSubmit").onclick = function () {
+        document.getElementById("bkSubmit").onclick = async function () {
+          var sbtn = this;
+          if (sbtn.disabled) return;
+          sbtn.disabled = true;
           var msg = "Hello Dr. Sandesh Mahesh's team, I would like to request a 15-minute video consultation.\n\nDate: " + fmtDate(bState.dateISO) + "\nTime: " + fmtTime(bState.slot) + "\nTopic: " + bState.topic + "\nName: " + bState.name + "\nPhone: " + bState.phone + (bState.email ? "\nEmail: " + bState.email : "");
           bState.waUrl = "https://wa.me/" + WA_NUM + "?text=" + encodeURIComponent(msg);
           if (window.trackEvent) window.trackEvent("booking_click");
+          /* Save the request first so it is never lost if WhatsApp is not sent. */
+          if (window.submitCallback) {
+            try {
+              await Promise.race([
+                window.submitCallback({ name: bState.name, phone: bState.phone, preferred_time: fmtDate(bState.dateISO) + ", " + fmtTime(bState.slot) + " | " + bState.topic, enquiry_category: "Consultation enquiry", contact_consent: true }),
+                new Promise(function (res) { setTimeout(res, 3000); })
+              ]);
+            } catch (e) {}
+          }
           bState.step = 5; renderBook();
           try { window.location.href = bState.waUrl; } catch (e) { window.open(bState.waUrl, "_blank", "noopener"); }
         };
