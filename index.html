@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/hero.css">
 <link rel="stylesheet" href="css/checkin.css">
 <link rel="stylesheet" href="css/obg-modules.css">
+<link rel="stylesheet" href="css/booking.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -308,26 +309,33 @@
     </div>
   </section>
 
-  <!-- ONLINE VIDEO CONSULTATION BOOKING (₹500 SHOWN ONLY INSIDE WIDGET) -->
-  <section id="consult" class="stone">
+  <!-- PREMIUM ONLINE VIDEO CONSULTATION BOOKING (availability is controlled from /admin/booking.html) -->
+  <section id="consult" class="consult-premium">
     <div class="wrap">
-      <div class="section-head reveal">
+      <div class="cp-head reveal">
         <span class="eyebrow">Online Video Consultation</span>
-        <h2>Talk to Dr. Sandesh, by video call.</h2>
+        <h2>Talk to Dr. Sandesh, <em>face to face</em>, from home.</h2>
+        <p>A private, unhurried video call. Choose a day and time that suits you, and the clinic confirms your slot on WhatsApp.</p>
+        <ul class="cp-trust">
+          <li data-bk="slot">15 min</li>
+          <li data-bk="days">Mon &ndash; Sat</li>
+          <li data-bk="hours">5:00 PM &ndash; 8:00 PM</li>
+          <li class="fee" data-bk="fee">&#8377;500</li>
+        </ul>
       </div>
-      <div class="how reveal">
-        <div class="booking-card">
-          <div class="booking-meta"><span>Video Call</span><span>15 min</span><span>&#8377;500</span><span>Mon&ndash;Sat, 5&ndash;8 PM</span></div>
-          <div id="bookingWidget"></div>
-        </div>
-        <div>
-          <ol class="tl">
-            <li><span class="n">1</span><strong>Pick a date &amp; slot</strong><span class="t">Monday to Saturday, 5:00 PM to 8:00 PM.</span></li>
-            <li><span class="n">2</span><strong>Send request on WhatsApp</strong><span class="t">Opens WhatsApp (7406886226) directly. No upfront payment here.</span></li>
-            <li><span class="n">3</span><strong>Clinic confirms your slot</strong><span class="t">Team confirms timing and shares the video call link.</span></li>
-            <li><span class="n">4</span><strong>Join from home</strong><span class="t">Private 1-on-1 call — solo or with your partner.</span></li>
-          </ol>
-          <div class="ready">
+      <div class="cp-grid reveal">
+        <div class="cp-card"><span class="cp-badge">Book your video call</span><div id="bookingApp"></div></div>
+        <aside class="cp-side">
+          <div class="cp-panel">
+            <h3>How it works</h3>
+            <ol>
+              <li><div><strong>Pick a day &amp; time</strong><span>Only the times Dr. Sandesh has opened are shown.</span></div></li>
+              <li><div><strong>Share your details</strong><span>Name and WhatsApp number, so the clinic can reach you.</span></div></li>
+              <li><div><strong>Clinic confirms on WhatsApp</strong><span>You also get the video call link there. No payment is taken on this page.</span></div></li>
+              <li><div><strong>Join from home</strong><span>A private 1-on-1 call, solo or with your partner.</span></div></li>
+            </ol>
+          </div>
+          <div class="cp-panel">
             <h3>Keep these ready</h3>
             <ul>
               <li>Date your last period started (LMP)</li>
@@ -335,11 +343,15 @@
               <li>Current medicines or vitamins</li>
               <li>Your written questions</li>
             </ul>
-            <p class="note" style="margin:0"><strong>Not for emergencies:</strong> seek urgent in-person hospital care for severe pain, heavy bleeding, or pregnancy warning signs.</p>
+            <p><strong>Not for emergencies:</strong> seek urgent in-person hospital care for severe pain, heavy bleeding, or pregnancy warning signs.</p>
           </div>
-        </div>
+        </aside>
       </div>
+    </div>
+  </section>
 
+  <section class="stone ask-sec">
+    <div class="wrap">
       <div class="wa-band reveal" id="ask">
         <div>
           <span class="eyebrow">Not ready to pick a slot?</span>
@@ -458,7 +470,7 @@
         <a href="terms.html">Terms</a>
       </div>
     </div>
-    <div class="foot-bottom">Website made by ANISE <a href="https://www.instagram.com/anisecreative/" target="_blank" rel="noopener noreferrer">@anisecreative</a></div>
+    <div class="foot-bottom">Website made by ANISE <a href="https://www.instagram.com/anisecreative/" target="_blank" rel="noopener noreferrer">@anisecreative</a><a class="foot-admin" href="admin/login.html">Admin</a></div>
   </div>
 </footer>
 
@@ -481,6 +493,7 @@
 <script src="js/main.js"></script>
 <script src="js/wa-form.js"></script>
 <script src="js/checkin.js"></script>
+<script src="js/booking.js"></script>
 <script>
 (function(){var done=false;function go(){if(done)return;done=true;var s=document.createElement('script');s.src='js/obg-modules.js';document.body.appendChild(s);}
 setTimeout(go,3000);
