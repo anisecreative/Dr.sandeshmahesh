@@ -3,6 +3,8 @@
    (keys booking_*) and edited in /admin/booking.html. The request is saved to Supabase FIRST, then WhatsApp opens. */
 (function () {
   "use strict";
+  /* Lets :active press feedback fire instantly on iOS Safari. */
+  document.addEventListener("touchstart", function () {}, { passive: true });
   var root = document.getElementById("bookingApp");
   if (!root) return;
   var C = window.SITE_CONFIG || {};
@@ -11,7 +13,7 @@
   var TOPICS = ["General OBGYN / Consultation", "Pregnancy & antenatal care", "Irregular periods / PCOS", "Fertility & reproductive medicine (FRM)", "Fibroids, cysts or second opinion (FMAS)", "Menopause & women's wellness"];
   var cfg = { paused: false, fee: 500, days: [1, 2, 3, 4, 5, 6], start: "17:00", end: "20:00", slot: 15, maxDays: 60, notice: 2, closed: [], message: "" };
   var S = { step: 1, date: "", slot: -1, topic: TOPICS[0], name: "", phone: "", email: "", err: "", waUrl: "", busy: false };
-  var loaded = false;
+  var loaded = false, lastStep = 0;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -101,6 +103,8 @@
       h = '<div class="bk2-done"><div class="bk2-check">&#10003;</div><h3>Request received</h3><p>' + esc(fmtD(S.date)) + ' at ' + esc(fmtT(S.slot)) + '</p><p class="bk2-fine">If WhatsApp did not open, tap below to send your request. The clinic will confirm your slot there.</p><p><a class="btn wa" href="' + esc(S.waUrl) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p><button type="button" class="btn alt" id="bkReset">Book another slot</button></p></div>';
     }
     root.innerHTML = h;
+    /* Gentle enter animation only when the step changes (not on every slot tap). */
+    if (S.step !== lastStep) { root.classList.remove("bk2-enter"); void root.offsetWidth; root.classList.add("bk2-enter"); lastStep = S.step; }
     var st = root.querySelector(".bk2-dates"); if (st) { st.scrollLeft = keepX; var on = st.querySelector(".on"); if (on && !keepX) st.scrollLeft = Math.max(0, on.offsetLeft - 8); }
     bind();
   }
